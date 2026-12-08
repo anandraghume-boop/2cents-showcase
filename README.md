@@ -16,13 +16,19 @@ I kept pasting the same content into several AI chat services to compare their o
 
 ```mermaid
 flowchart LR
-    U[Browser<br/>message + topic sheet] -->|POST /api/opinion| H[Host<br/>Claude Haiku]
+    subgraph B[Browser]
+        U[User message]
+        T[(Topic sheet<br/>dynamic ontology<br/>session storage)]
+    end
+    U -->|POST /api/opinion| H[Host<br/>Claude Haiku]
+    T -->|sent with each message| H
     H -->|13+ safety check,<br/>kind of ask, brief| J[Jerry<br/>NVIDIA Nemotron]
     J -->|first opinion| E[Elaine<br/>DeepSeek]
-    H -.->|brief| E
+    H -.->|brief + topic sheet| E
     J & E -.->|optional background question| L[Ask-Haiku lookup]
     J & E --> S[Safety check<br/>on each answer]
-    S -->|streamed| U
+    S -->|streamed answers| U
+    H ==>|updated sheet:<br/>topic, concepts, claims,<br/>sources, opinions| T
 ```
 
 1. **The browser** sends the message (up to 2,000 characters) and the session's *topic sheet* to a Cloudflare Pages Function.
