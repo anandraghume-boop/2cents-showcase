@@ -15,7 +15,7 @@ I kept pasting the same content into several AI chat services to compare their o
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph B[Browser]
         U[User message]
         T[(Topic sheet<br/>dynamic ontology<br/>session storage)]
