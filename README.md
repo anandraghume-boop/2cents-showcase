@@ -31,13 +31,30 @@ flowchart LR
 4. **Every answer** passes a safety check before it streams to the page.
 5. **The updated topic sheet** returns to the browser, which keeps the conversation's context for the session without the server storing anything.
 
+## Session memory: a dynamic ontology
+
+Most chat apps either forget everything between messages or keep the full transcript, which gets expensive and drifts. 2 Cents keeps a small, structured **topic sheet** instead: a dynamic ontology of the conversation that the Claude host rebuilds on every turn.
+
+| Field | What it holds |
+| --- | --- |
+| `topic` | The current subject. A new subject starts a fresh sheet. |
+| `concepts` | Key ideas and how they relate, one relation per line, e.g. `intro -> tone, length` |
+| `claims` | Claims made so far in the conversation |
+| `sources` | Only sources the host actually checked: title, URL and a short supporting quote |
+| `opinions` | One-line summaries of earlier Jerry and Elaine opinions, so follow-ups build on them |
+
+- **Built by the model, owned by the browser.** The host returns the updated sheet with a strict tool schema. The browser keeps it in session storage and sends it back with the next message, so the server stays stateless and stores nothing.
+- **Treated as untrusted input.** Because the sheet comes from the browser, the server keeps only known fields, clips every value, allows only http(s) URLs, and wraps the sheet in `<topic_sheet>` tags that the models are told to treat as data, not instructions.
+- **Bounded cost.** The sheet has an 8 KB budget. When it grows past that, the oldest opinions, then claims, sources and concepts are dropped first, so the prompt size stays flat however long the session runs.
+- **Ready to grow.** The same structure can later back retrieval (RAG) over sources and past sessions, or a knowledge graph, without changing the flow.
+
 ## Highlights
 
 - **Multi-model orchestration.** One Claude host briefs two critics on different makers' models, with streaming responses and per-persona timeouts.
 - **Model fallbacks.** If a model is busy (free tiers often rate-limit) or removed, each persona falls back through a configured list, and the chat bubble shows which model actually answered.
 - **Teen-safe guardrails.** Input screening for a 13+ audience, an output safety check on every answer, a report button, and a versioned disclaimer.
 - **Privacy by design.** The server stores no messages, opinions or topic sheets. Logs hold timings, models and flags only, and a test enforces that.
-- **Session memory without a database.** A compact "topic sheet" ontology maintained by the host and kept in browser session storage. It's designed to grow into retrieval (RAG) later.
+- **Session memory without a database.** A dynamic ontology (the "topic sheet") maintained by the host and kept in the browser. See above.
 - **Cost control.** Free OpenRouter models where they're good enough, web search off by default, a 20-message free tier per device, and hooks ready for login and pay-as-you-go credits.
 - **Governance.** A model inventory file lists every model, its maker, host, cost and the terms to check.
 - **Testable pipeline.** The turn logic takes its AI services as injected dependencies, so the whole flow is unit-tested with fakes (no keys, no cost), plus a [promptfoo](https://promptfoo.dev) eval suite against the live app.
